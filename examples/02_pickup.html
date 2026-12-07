@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>atomdance — 02 Pickup</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #101018; color: #ddd; }
+  canvas { width: 100vw; height: 100vh; display: block; }
+  .hud { position: fixed; top: 8px; left: 12px; font: 13px/1.4 system-ui; }
+  button { margin-right: 6px; }
+</style>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    02 — Pickup / move / release<br>
+    <button id="play">Play</button>
+    <button id="reset">Reset</button>
+    <span id="status"></span>
+  </div>
+  <script type="module">
+    import init, { Scene, Sequence, Viewer } from "../pkg/atomdance_web.js";
+    await init();
+
+    const scene = new Scene();
+    const tw = scene.addTweezer(-4, 0);
+    const atom = scene.addAtom(3, 0);
+    scene.setLabel(atom, "atom");
+    scene.setLabel(tw, { text: "tweezer", anchor: "topLeft", offset: [0, 0.4] });
+    scene.fitToContent(1.5);
+
+    const canvas = document.getElementById("c");
+    const viewer = await Viewer.create(canvas, scene, { autoResize: true, input: true });
+
+    // A Sequence lists instructions; each entity runs its own one after the
+    // other. Moves get their duration from the sequence's speed (6 units per
+    // time unit here) and a smooth constant-jerk profile.
+    function buildSequence() {
+      const s = new Sequence(6.0);
+      // Jump onto the atom instantly.
+      s.teleport(tw, 3, 0);
+      // Grab the atom under the tweezer.
+      s.pickup(tw);
+      // moveTo goes to a position; move(tw, dx, dy) would go by a distance.
+      s.moveTo(tw, 0, 0);
+      s.release(tw);
+      // Leave the atom behind and go back.
+      s.moveTo(tw, -4, 0);
+      return s;
+    }
+
+    const status = document.getElementById("status");
+    document.getElementById("play").onclick = () => {
+      // Each play appends to the timeline; start from a clean one.
+      scene.resetPlayback();
+      try {
+        // play() appends the sequence to the scene and starts the clock. The
+        // viewer then advances the cursor and redraws every frame.
+        viewer.play(buildSequence());
+        status.textContent = `playing ${scene.timelineDuration.toFixed(2)} time units`;
+      } catch (e) {
+        status.textContent = String(e);
+      }
+    };
+    document.getElementById("reset").onclick = () => {
+      viewer.pause();
+      // Dropping the timeline shows the scene as it was built.
+      scene.resetPlayback();
+      viewer.render();
+    };
+  </script>
+</body>

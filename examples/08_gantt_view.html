@@ -1,0 +1,130 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>atomdance — 08 Gantt view</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #101018; color: #ddd; }
+  body { display: flex; flex-direction: column; }
+  canvas { flex: 1; min-height: 0; width: 100vw; display: block; }
+  #gantt { padding: 8px 12px 12px; }
+  .hud { position: fixed; top: 8px; right: 12px; font: 13px/1.4 system-ui; text-align: right; }
+  button { margin-left: 6px; }
+
+  /* The chart is plain HTML: restyle it with CSS. */
+  .ad-gantt { --ad-gantt-row: 26px; --ad-gantt-gutter: 90px; color: #ccd; }
+  .ad-gantt-op.ad-gantt-active { outline-color: #fff; }
+</style>
+<body>
+  <canvas id="c"></canvas>
+  <div id="gantt"></div>
+  <div class="hud">
+    08 — Gantt view<br>
+    <button id="play">Play</button>
+    <div id="status"></div>
+  </div>
+  <script type="module">
+    // A scheduler thinks in lanes: what the AOD does, when the Rydberg laser
+    // fires, when the camera images. A Gantt chart puts that program next to
+    // the animation, with the playback cursor running across it.
+    //
+    // The program and the chart are those of 07. There the chart is a HUD strip
+    // drawn into the canvas; here GanttView puts it in the page under the
+    // canvas, as HTML: clicking it seeks, the running operations are marked, a
+    // bar shows its details on hover, and the page's CSS styles it (see <style>).
+    import init, { Scene, Sequence, Viewer, GanttView } from "../pkg/atomdance_web.js";
+    await init();
+
+    const scene = new Scene();
+    // Name the time unit: the HUD clock and the chart's axis show it.
+    scene.timeUnit = ["µs", 1.0];
+
+    // Two atoms in a loading zone on the left, two traps in a gate zone on the right.
+    const LOAD_X = 0, GATE_X = 8, ROWS = [0, 2];
+    for (const y of ROWS) { scene.addTrap(LOAD_X, y); scene.addTrap(GATE_X, y); }
+    const GREEN = "#5ce36b";
+    const atoms = ROWS.map((y) => {
+      const a = scene.addAtom(LOAD_X, y);
+      scene.setColor(a, GREEN);
+      return a;
+    });
+    scene.fitToContent(2.0);
+
+    // --- The program, as durations in µs ---
+    const MOVE = 3.0, GATE = 1.0, IMAGE = 0.8;
+    const tGate = MOVE, tBack = tGate + GATE, tImage = tBack + MOVE;
+
+    // --- The animation ---
+    // A profile with a `duration` pins how long a move takes. The CZ and the
+    // image show as colour flashes on the atoms: purple for the gate, white
+    // for the fluorescence image, each fading in over half its operation and
+    // back out over the other half.
+    function buildSequence() {
+      const s = new Sequence(10.0);
+      const pinned = { profile: { velocity: 10, duration: MOVE } };
+      atoms.forEach((a, i) => s.moveTo(a, GATE_X, ROWS[i], pinned));
+      // Wait for both atoms before the gate.
+      s.barrier();
+      for (const a of atoms) {
+        s.animateColor(a, "#b07cff", { duration: GATE / 2 });
+        s.animateColor(a, GREEN, { duration: GATE / 2 });
+      }
+      s.barrier();
+      atoms.forEach((a, i) => s.moveTo(a, LOAD_X, ROWS[i], pinned));
+      s.barrier();
+      for (const a of atoms) {
+        s.animateColor(a, "white", { duration: IMAGE / 2 });
+        s.animateColor(a, GREEN, { duration: IMAGE / 2 });
+      }
+      return s;
+    }
+
+    // --- The chart: the same program, as a scheduler would list it ---
+    // Plain objects: lanes of operations with a start, an end and a title.
+    // `description` is shown on hover by players that have a Gantt panel;
+    // `fill`, `stroke` and `text` take any colour form the style setters do.
+    // A lane without fills cycles through the theme's colours.
+    scene.setGantt({ lanes: [
+      { name: "AOD 0", ops: [
+        { start: 0, end: MOVE, title: "to gate", description: "Carry both atoms to the gate zone" },
+        { start: tBack, end: tImage, title: "home", description: "Return both atoms to the loading zone" },
+      ]},
+      { name: "Rydberg", ops: [
+        { start: tGate, end: tGate + GATE, title: "CZ", fill: "#b07cff",
+          description: "Entangling pulse on the pair in the gate zone" },
+      ]},
+      { name: "Camera", ops: [
+        // An instant operation (start == end) still shows as a thin bar.
+        { start: 0, end: 0, title: "trigger", description: "Start of shot" },
+        { start: tImage, end: tImage + IMAGE, title: "image", fill: "#ffb74d", stroke: "white",
+          description: "Fluorescence image of the loading zone" },
+      ]},
+    ]});
+
+    scene.setHudClock(true, { corner: "topLeft" });
+
+    const canvas = document.getElementById("c");
+    const viewer = await Viewer.create(canvas, scene, { autoResize: true, input: true });
+
+    // The view takes the chart as data and never holds the scene: it reports
+    // clicks through onSeek, and the viewer's "frame" event gives it the cursor.
+    const view = new GanttView(document.getElementById("gantt"), {
+      unit: scene.timeUnit[0],
+      onSeek: (t) => { viewer.seek(t); view.setTime(t); },
+    });
+    view.setChart(scene.gantt, tImage + IMAGE);
+    viewer.on("frame", (t) => view.setTime(t));
+
+    const status = document.getElementById("status");
+
+    // Start the program on load: the chart seeks within the timeline, so
+    // without one a click would have nothing to seek. "Play" restarts it.
+    function play() {
+      scene.resetPlayback();
+      const seq = buildSequence();
+      status.textContent = `program takes ${seq.duration(scene).toFixed(2)} µs; ` +
+        `the chart ends at ${(tImage + IMAGE).toFixed(2)} µs`;
+      viewer.play(seq, { speed: 0.5 });
+    }
+    document.getElementById("play").onclick = play;
+    play();
+  </script>
+</body>

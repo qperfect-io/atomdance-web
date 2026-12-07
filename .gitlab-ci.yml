@@ -1,0 +1,141 @@
+# Copyright (c) 2025-2026 QPerfect SAS
+# SPDX-License-Identifier: Apache-2.0
+
+stages:
+  - test
+  - build
+  - pages
+
+variables:
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo
+  CARGO_TARGET_DIR: $CI_PROJECT_DIR/target
+  RS_REPO_URL: https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_NAMESPACE}/atomdance-rs.git
+  # Pin the Rust toolchain image by exact patch version. `rust:latest`
+  # is a moving tag — bump here when adopting a new toolchain.
+  RUST_IMAGE: "rust:1.97.0-bookworm"
+
+cache:
+  paths:
+    - .cargo/bin/
+    - .cargo/registry/index/
+    - .cargo/registry/cache/
+    - .cargo/git/db/
+    # target/ deliberately omitted — Rust target dirs balloon and are
+    # the main contributor to runner-disk-full errors.
+
+# Clone atomdance-rs at the matching branch or tag, next to this repo, where
+# the `paths` override in `.cargo/config.toml` picks it up.
+.clone-rs: &clone-rs
+  - rm -rf ../atomdance-rs
+  - |
+    if [ -n "$CI_COMMIT_TAG" ]; then
+      git clone --branch "$CI_COMMIT_TAG" --depth 1 "$RS_REPO_URL" ../atomdance-rs 2>/dev/null \
+        || git clone --branch main --depth 1 "$RS_REPO_URL" ../atomdance-rs
+    elif [ -n "$CI_COMMIT_BRANCH" ]; then
+      git clone --branch "$CI_COMMIT_BRANCH" --depth 1 "$RS_REPO_URL" ../atomdance-rs 2>/dev/null \
+        || git clone --branch devel --depth 1 "$RS_REPO_URL" ../atomdance-rs
+    else
+      git clone --branch "${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-devel}" --depth 1 "$RS_REPO_URL" ../atomdance-rs 2>/dev/null \
+        || git clone --branch devel --depth 1 "$RS_REPO_URL" ../atomdance-rs
+    fi
+  - echo "atomdance-rs checked out at $(git -C ../atomdance-rs rev-parse --short HEAD)"
+
+# ── Test ─────────────────────────────────────────────────────────────
+
+test:
+  stage: test
+  image: $RUST_IMAGE
+  before_script:
+    - rustup target add wasm32-unknown-unknown
+    - *clone-rs
+  script:
+    # Verify atomdance-scene and atomdance-render compile for wasm32
+    - cargo build --target wasm32-unknown-unknown
+      --manifest-path ../atomdance-rs/Cargo.toml
+      -p atomdance-render --no-default-features
+    # Verify atomdance-web compiles for wasm32
+    - cargo build --target wasm32-unknown-unknown
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "devel"
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "devel"
+
+# ── Build WASM package ───────────────────────────────────────────────
+
+build:
+  stage: build
+  image: $RUST_IMAGE
+  before_script:
+    # wasm-pack's aws-lc-sys dependency needs clang to build its bindings.
+    - apt-get update && apt-get install -y --no-install-recommends clang
+    - rustup target add wasm32-unknown-unknown
+    # cargo installs into the CI-overridden CARGO_HOME, which isn't on PATH.
+    - export PATH="$CARGO_HOME/bin:$PATH"
+    # Install wasm-pack only if the cache didn't already restore it.
+    # `.cargo/config.toml` defaults the build target to wasm32, so force
+    # the host target — otherwise the wasm-pack *binary* fails to build.
+    - command -v wasm-pack >/dev/null || cargo install wasm-pack --locked --target x86_64-unknown-linux-gnu
+    # Build against the crates.io release pinned in Cargo.toml, as the npm
+    # package does: web versions independently of atomdance-rs, so a tag
+    # here must not pick up an atomdance-rs tag of the same name.
+    - rm -f .cargo/config.toml
+  script:
+    - wasm-pack build --target web --release
+    - cp embed/embed.js pkg/
+  artifacts:
+    paths:
+      - pkg/
+    expire_in: 30 days
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "devel"
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "devel"
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/
+
+# ── Documentation ────────────────────────────────────────────────────
+
+# Build docs (verify, don't deploy) on main, devel, and MRs.
+docs:build:
+  stage: pages
+  image: $RUST_IMAGE
+  needs:
+    - job: build
+      artifacts: true
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends nodejs npm
+    - export PATH="$CARGO_HOME/bin:$PATH"
+    # `.cargo/config.toml` defaults to wasm32; build mdbook for the host,
+    # and only if the cache didn't already restore it.
+    - command -v mdbook >/dev/null || cargo install mdbook --locked --version 0.4.44 --target x86_64-unknown-linux-gnu
+  script:
+    - npm ci
+    - npx typedoc
+    - mdbook build guide
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "devel"
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "devel"
+
+# Deploy guide + API reference to GitLab Pages on tagged releases.
+# The landing page redirects to the guide for a bare `/` URL.
+pages:
+  stage: pages
+  image: $RUST_IMAGE
+  needs:
+    - job: build
+      artifacts: true
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends nodejs npm
+    - export PATH="$CARGO_HOME/bin:$PATH"
+    - command -v mdbook >/dev/null || cargo install mdbook --locked --version 0.4.44 --target x86_64-unknown-linux-gnu
+  script:
+    - npm ci
+    - mdbook build guide
+    - mkdir -p public
+    - mv guide/book public/guide
+    - npx typedoc --out public/api
+    - echo '<meta http-equiv="refresh" content="0;url=guide/index.html">' > public/index.html
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/

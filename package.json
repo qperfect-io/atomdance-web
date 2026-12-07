@@ -1,0 +1,49 @@
+{
+  "name": "@qperfect/atomdance",
+  "version": "1.0.0",
+  "description": "WebAssembly bindings for atomdance — GPU-accelerated neutral-atom scene rendering in the browser",
+  "license": "Apache-2.0",
+  "author": "QPerfect SAS",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qperfect-io/atomdance-web"
+  },
+  "homepage": "https://github.com/qperfect-io/atomdance",
+  "bugs": {
+    "url": "https://github.com/qperfect-io/atomdance/issues"
+  },
+  "keywords": [
+    "quantum-computing",
+    "neutral-atoms",
+    "visualization",
+    "webgpu",
+    "wasm"
+  ],
+  "type": "module",
+  "main": "pkg/atomdance_web.js",
+  "types": "pkg/atomdance_web.d.ts",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "OFL.txt",
+    "pkg/atomdance_web.js",
+    "pkg/atomdance_web_bg.wasm",
+    "pkg/atomdance_web.d.ts",
+    "pkg/embed.js",
+    "pkg/package.json"
+  ],
+  "scripts": {
+    "build": "wasm-pack build --target web --release && cp embed/embed.js pkg/",
+    "build:dev": "wasm-pack build --target web --dev && cp embed/embed.js pkg/",
+    "test": "node tests/smoke.mjs",
+    "docs": "typedoc",
+    "docs:serve": "typedoc && npx serve docs",
+    "guide": "mdbook build guide",
+    "guide:serve": "mdbook serve guide",
+    "examples": "python3 -m http.server --directory . 8000"
+  },
+  "devDependencies": {
+    "typedoc": "^0.28",
+    "typescript": "^5.8"
+  }
+}

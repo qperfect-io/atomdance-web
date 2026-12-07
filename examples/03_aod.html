@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>atomdance — 03 AOD</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #080810; color: #ddd; }
+  canvas { width: 100vw; height: 100vh; display: block; }
+  .hud { position: fixed; top: 8px; left: 12px; font: 13px/1.4 system-ui; }
+</style>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    03 — AOD sweeps carrying atoms<br>
+    <button id="play">Play</button>
+    <button id="reset">Reset</button>
+  </div>
+  <script type="module">
+    import init, { Scene, Sequence, Viewer } from "../pkg/atomdance_web.js";
+    await init();
+
+    const scene = new Scene();
+    // An AOD draws a spot at every crossing of its x and y tones (offsets
+    // from its anchor). This 4 × 3 one has x tones at -3, -1, 1, 3 and y tones
+    // at -2, 0, 2.
+    const aod = scene.addAod([-3, -1, 1, 3], [-2, 0, 2], { color: "#77c6ff" });
+    scene.setStyle(aod, { radius: 0.28 });
+    // Two atoms on the spots (xi, yi) = (0, 0) and (3, 2).
+    const a = scene.addAtom(-3, -2);
+    const b = scene.addAtom(3, 2);
+    scene.fitToContent(3.0);
+
+    const canvas = document.getElementById("c");
+    const viewer = await Viewer.create(canvas, scene, { autoResize: true, input: true });
+
+    document.getElementById("play").onclick = () => {
+      scene.resetPlayback();
+      const seq = new Sequence(5.0);
+      // Bind each atom to its tone crossing (0-based indices): it rides the
+      // sweeps until released.
+      seq.bindTone(a, aod, 0, 0);
+      seq.bindTone(b, aod, 3, 2);
+      // Spread the columns apart: one relative shift per x tone, over 1 time
+      // unit, with the default constant-jerk curve.
+      seq.sweepX(aod, [-1, -0.5, 0.5, 1], 1.0);
+      // Shift both axes at once, a straight diagonal move, with a min-jerk curve.
+      seq.sweep(aod, [2, 2, 2, 2], [1, 1, 1], 1.0, { curve: "minJerk" });
+      seq.aodRelease(aod);
+      viewer.play(seq);
+    };
+    document.getElementById("reset").onclick = () => {
+      viewer.pause();
+      scene.resetPlayback();
+      viewer.render();
+    };
+  </script>
+</body>

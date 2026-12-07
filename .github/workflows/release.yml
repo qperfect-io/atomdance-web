@@ -1,0 +1,51 @@
+# Builds the WASM package and publishes it to npm with Trusted Publishing: npm
+# trusts this workflow and its environment, so no token is stored anywhere.
+#
+# A `vX.Y.Z` tag builds and publishes. Running it by hand (workflow_dispatch)
+# only builds and tests, so a release can be checked before it is tagged.
+#
+# The atomdance-rs crates come from crates.io at the versions in Cargo.toml.
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with: { tool: wasm-pack }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm run build
+      - run: npm test
+      - run: npm pack --dry-run
+      - uses: actions/upload-artifact@v4
+        with: { name: pkg, path: pkg }
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: pkg, path: pkg }
+      # Trusted Publishing needs npm 11.5 or later, which ships with Node 24.
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
+      - name: Check the tag matches the package version
+        run: |
+          v=$(node -p 'require("./package.json").version')
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "package.json is $v, tag is $GITHUB_REF_NAME"; exit 1; }
+      - run: npm publish --access public

@@ -1,0 +1,16 @@
+# Builds against a sibling ../atomdance-rs checkout when there is one, so
+# changes to the core show up here without a release. Cargo ignores these
+# entries when the directories are missing, and uses the crates.io versions
+# in Cargo.toml.
+
+paths = [
+    "../atomdance-rs/crates/atomdance-scene",
+    "../atomdance-rs/crates/atomdance-render",
+]
+
+# This crate is wasm-only — `wgpu::SurfaceTarget::Canvas` and friends are
+# cfg(web)-gated and don't exist on host targets. Default to wasm32 so
+# `cargo build` / `cargo check` / rust-analyzer all do the right thing
+# without an explicit `--target`.
+[build]
+target = "wasm32-unknown-unknown"

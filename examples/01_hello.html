@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>atomdance — 01 Hello</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #101018; color: #ddd; }
+  canvas { width: 100vw; height: 100vh; display: block; }
+  .hud { position: fixed; top: 8px; left: 12px; font: 13px/1.4 system-ui; }
+</style>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">01 — Hello, atom · scroll to zoom, drag to pan, click an atom</div>
+  <script type="module">
+    import init, { Scene, Viewer } from "../pkg/atomdance_web.js";
+
+    // Load the WebAssembly module once, before using any class.
+    await init();
+
+    // A Scene is the model: it needs no canvas. Build it first.
+    const scene = new Scene();
+
+    // Five static traps, each holding an atom. addAtom(trap) places the atom
+    // on the trap; the two are not linked afterwards.
+    for (let i = 0; i < 5; i++) {
+      const trap = scene.addTrap(i * 2 - 4, 0);
+      const atom = scene.addAtom(trap);
+      // A label is a string, or { text, color, scale, anchor, offset }.
+      scene.setLabel(atom, String(i + 1));
+    }
+    // A tweezer is a dynamic trap: it can move and carry atoms.
+    scene.addTweezer(-6, 0);
+    // Frame everything with one world unit of margin.
+    scene.fitToContent(1.0);
+
+    // A Viewer draws a scene into a canvas. It needs the GPU, so it is async.
+    // autoResize keeps the canvas's drawing buffer at its on-screen size in
+    // device pixels, so it stays sharp and unstretched as the window changes.
+    // input makes the viewer listen to the canvas: dragging pans, the wheel
+    // zooms, and a click raises "entityClick" or "backgroundClick".
+    const canvas = document.getElementById("c");
+    const viewer = await Viewer.create(canvas, scene, { autoResize: true, input: true });
+
+    // Event callbacks receive handles, plain { kind, id } objects that every
+    // Scene method accepts.
+    viewer.on("entityClick", (entity) => {
+      if (entity.kind !== "atom") return;
+      scene.setColor(entity, "#ffaa33");
+      // The viewer redraws by itself only while playing; after editing a
+      // paused scene, ask for a frame.
+      viewer.render();
+    });
+  </script>
+</body>

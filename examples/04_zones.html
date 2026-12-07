@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>atomdance — 04 Zones</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #ddd; }
+  canvas { width: 100vw; height: 100vh; display: block; }
+  .hud { position: fixed; top: 8px; left: 12px; font: 13px/1.4 system-ui; }
+</style>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">04 — Zones, axis, scale bar · camera image (CCD)</div>
+  <script type="module">
+    import init, { Scene, Viewer } from "../pkg/atomdance_web.js";
+    await init();
+
+    const scene = new Scene();
+    // World units are micrometres by convention; the scale bar labels lengths
+    // with this scale.
+    scene.lengthScale = 1.0;
+
+    // A zone is a named region filled with a grid of traps: 11 × 3 here,
+    // spread over the rectangle from (-5, -1) to (5, 1).
+    const storage = scene.addZoneGrid([-5, -1], [5, 1], 11, 3, { name: "Storage", color: "#5aa8ff" });
+    // A zone's role says what it is for (storage, entangling, readout, loading).
+    scene.setRole(storage, "storage");
+    const readout = scene.addZoneGrid([7, -1], [11, 1], 5, 3, { name: "Readout", color: "#ff8855" });
+    scene.setRole(readout, "readout");
+
+    // Put an atom on every other trap.
+    scene.traps().forEach((trap, i) => { if (i % 2 === 0) scene.addAtom(trap); });
+
+    // A horizontal axis with a tick every 2 µm, and a 5 µm scale bar.
+    scene.addAxis(-6, -2, { kind: "horizontal", width: 18, spacing: 2, color: "white", labelDecimals: 0 });
+    scene.addScaleBar(9, 2.5, 5, { color: "white", labelOffset: 0.6 });
+    scene.fitToContent(1.2);
+
+    // Draw the scene as a fluorescence camera would see it. The parameters
+    // are physical (exposure in seconds, focus height in µm); the ones left
+    // out keep their defaults. setSchematic() switches back.
+    scene.setCcd({ exposure: 0.03, showTraps: true });
+
+    const canvas = document.getElementById("c");
+    const viewer = await Viewer.create(canvas, scene, { autoResize: true, input: true });
+
+    // Zones answer questions about the scene.
+    console.log(`storage holds ${scene.atomsInside(storage).length} of ${scene.zoneTrapCount(storage)} sites`);
+  </script>
+</body>

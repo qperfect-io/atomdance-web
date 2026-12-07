@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>atomdance — 05 Export</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #101018; color: #ddd; }
+  canvas { width: 100vw; height: 100vh; display: block; }
+  .hud { position: fixed; top: 8px; left: 12px; font: 13px/1.4 system-ui; }
+</style>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    05 — Export<br>
+    <button id="svg">Download SVG</button>
+    <button id="png">Download PNG</button>
+  </div>
+  <script type="module">
+    import init, { Scene, Viewer } from "../pkg/atomdance_web.js";
+    await init();
+
+    const scene = new Scene();
+    scene.addZoneGrid([-4, -1], [4, 1], 9, 3, { name: "Demo", color: "#66aaff" });
+    // A 5-unit scale bar above the zone and a ruler below it.
+    scene.addScaleBar(2.5, 2.6, 5, { color: "white", labelOffset: 0.45 });
+    scene.addAxis(-5, -1.8, { kind: "horizontal", width: 10, spacing: 1, color: "white" });
+    scene.fitToContent(1.0);
+
+    const canvas = document.getElementById("c");
+    const viewer = await Viewer.create(canvas, scene, { autoResize: true, input: true });
+
+    function download(name, data, mime) {
+      const url = URL.createObjectURL(new Blob([data], { type: mime }));
+      Object.assign(document.createElement("a"), { href: url, download: name }).click();
+      URL.revokeObjectURL(url);
+    }
+
+    // SVG export belongs to the scene: it is pure vector output and needs no GPU.
+    document.getElementById("svg").onclick = () => {
+      download("scene.svg", scene.exportSvg(1280, 720), "image/svg+xml");
+    };
+
+    // A raster image needs the GPU, so it comes from the viewer. It draws the
+    // frame offscreen at any size and resolves to RGBA bytes, which a 2D
+    // canvas turns into a PNG.
+    document.getElementById("png").onclick = async () => {
+      const w = 1920, h = 1080;
+      const bytes = await viewer.renderToBuffer(w, h, { background: "#101018" });
+      const off = new OffscreenCanvas(w, h);
+      off.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(bytes), w, h), 0, 0);
+      download("scene.png", await off.convertToBlob({ type: "image/png" }), "image/png");
+    };
+  </script>
+</body>

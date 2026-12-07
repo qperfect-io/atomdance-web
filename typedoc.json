@@ -1,0 +1,16 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["pkg/atomdance_web.d.ts"],
+  "out": "docs",
+  "name": "@qperfect/atomdance",
+  "readme": "README.md",
+  "favicon": "logo.svg",
+  "includeVersion": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "theme": "default",
+  "navigationLinks": {
+    "GitHub": "https://github.com/qperfect-io/atomdance-web",
+    "atomdance": "https://github.com/qperfect-io/atomdance"
+  }
+}

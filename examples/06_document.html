@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>atomdance — 06 Document</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #101018; color: #ddd; }
+  canvas { width: 100vw; height: 100vh; display: block; }
+  .hud { position: fixed; top: 8px; left: 12px; font: 13px/1.4 system-ui; }
+</style>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    06 — Document save / load<br>
+    <button id="save">Save .adm.json</button>
+    <input type="file" id="load" accept=".adm,.json">
+    <button id="play">Play</button>
+    <span id="info"></span>
+  </div>
+  <script type="module">
+    import init, { Scene, Sequence, Viewer, Document } from "../pkg/atomdance_web.js";
+    await init();
+
+    const scene = new Scene();
+    const tw = scene.addTweezer(-3, 0);
+    const a = scene.addAtom(3, 0);
+    scene.setLabel(a, "A");
+    scene.fitToContent(1.5);
+
+    // Append the animation to the scene's timeline. Appending starts no
+    // clock: the scene stays at t = 0 until something plays or seeks it.
+    const seq = new Sequence(6.0);
+    seq.teleport(tw, 3, 0);
+    seq.pickup(tw);
+    seq.moveTo(tw, 0, 0);
+    seq.release(tw);
+    scene.append(seq);
+
+    const canvas = document.getElementById("c");
+    const viewer = await Viewer.create(canvas, scene, { autoResize: true, input: true });
+
+    // A document saves the authored scene and its timeline together, with
+    // metadata. The same files open in the Python and Julia wrappers.
+    document.getElementById("save").onclick = () => {
+      const doc = scene.toDocument();
+      doc.title = "Pickup demo";
+      doc.lengthUnit = "µm";
+      doc.createdAt = new Date().toISOString();
+      const blob = new Blob([doc.toJson()], { type: "application/json" });
+      Object.assign(document.createElement("a"), {
+        href: URL.createObjectURL(blob),
+        download: "demo.adm.json",
+      }).click();
+    };
+
+    // Load JSON (.adm.json) or postcard (.adm) into the same scene: its
+    // contents and timeline are replaced, and the viewer keeps showing it.
+    // fromBytes tells the two formats apart by their content.
+    document.getElementById("load").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const doc = Document.fromBytes(new Uint8Array(await file.arrayBuffer()));
+      document.getElementById("info").textContent = `loaded: ${doc.title ?? "(untitled)"}`;
+      doc.loadInto(scene);
+      viewer.seek(0);
+    });
+
+    document.getElementById("play").onclick = () => {
+      if (!scene.hasTimeline) return alert("Load a document first.");
+      // resume() plays the timeline already in the scene, from the start
+      // again once it has reached the end.
+      viewer.resume();
+    };
+  </script>
+</body>

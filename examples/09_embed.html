@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>atomdance — 09 Embed</title>
+<style>
+  body { max-width: 720px; margin: 2em auto; padding: 0 16px; background: #fafafa; color: #222;
+    font: 16px/1.5 system-ui, sans-serif; }
+  code { background: #eee; padding: 0 3px; border-radius: 3px; }
+</style>
+<body>
+  <h1>09 — Embedded player</h1>
+  <p>
+    <code>embed.js</code> turns a saved document into a small looping player.
+    On a documentation page the markup is all it takes:
+  </p>
+  <pre><code>&lt;div class="atomdance-embed" data-src="lessons/pickup.adm.json"&gt;&lt;/div&gt;
+&lt;script src="assets/atomdance/embed.js"&gt;&lt;/script&gt;</code></pre>
+  <p>
+    Here the document is built in this page and handed to the player as a
+    Blob URL, so the example needs no file next to it.
+  </p>
+
+  <!-- The player. data-src is filled in by the script below. data-height
+       sets the canvas height in CSS pixels; data-padding the margin, in
+       world units, the player leaves around the scene when it fits its view. -->
+  <div id="player" class="atomdance-embed" data-height="280" data-padding="1.5"></div>
+
+  <p>The player loops, pauses while it is scrolled out of view, and its bar plays, pauses and scrubs.</p>
+
+  <script type="module">
+    // embed.js ships in pkg/ next to atomdance_web.js and atomdance_web_bg.wasm
+    // (`npm run build` copies it there). It loads the module from its own
+    // directory, so this import and the player share one copy.
+    import init, { Scene, Sequence } from "../pkg/atomdance_web.js";
+    await init();
+
+    // Build a short animation: a tweezer moves an atom across two traps.
+    const scene = new Scene();
+    const left = scene.addTrap(-3, 0);
+    scene.addTrap(3, 0);
+    const atom = scene.addAtom(left);
+    scene.setLabel(atom, "q0");
+    const tw = scene.addTweezer(-3, 0);
+    // The player fits its view to the content and to its canvas, so the
+    // saved camera does not matter here. With data-camera="scene" it uses
+    // the document's camera and its moves instead.
+
+    const seq = new Sequence(4.0);
+    seq.pickup(tw);
+    seq.moveTo(tw, 3, 0);
+    seq.release(tw);
+    seq.moveTo(tw, -3, 0);
+    // The player loops the scene's timeline, so append the sequence to it.
+    scene.append(seq);
+
+    // Save the scene as a document. In a real site this JSON is a
+    // `.adm.json` file written once, by any of the wrappers.
+    const json = scene.toDocument().toJson();
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+
+    // data-src is resolved against the URL of embed.js, so relative paths
+    // work the same on every page of a site. A blob: URL is absolute and
+    // passes through unchanged.
+    document.getElementById("player").dataset.src = url;
+
+    // embed.js looks for `.atomdance-embed[data-src]` elements when it runs,
+    // so load it once the player has its source. On a static page a plain
+    // <script src> at the end of the body does the same.
+    const script = document.createElement("script");
+    script.src = "../pkg/embed.js";
+    document.body.append(script);
+  </script>
+</body>

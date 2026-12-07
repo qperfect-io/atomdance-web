@@ -1,0 +1,11 @@
+/target
+/pkg
+/node_modules
+/docs
+/guide/book
+/public
+**/*.rs.bk
+
+# CI artifacts
+/.cargo/bin/
+/.cargo/registry/
