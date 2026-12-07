@@ -102,13 +102,13 @@ npm test                           # Node smoke test of the model API
 
 ### Working on `atomdance-rs` alongside
 
-Clone `atomdance-rs` as a sibling; `.cargo/config.toml` picks it up
-automatically in place of the crates.io release, so builds pick up
-local edits with no publish step.
+Clone `atomdance-rs` as a sibling and build with `build:local`, which
+uses it in place of the crates.io release, so builds pick up local edits
+with no publish step.
 
 ```bash
 git clone https://github.com/qperfect-io/atomdance-rs.git ../atomdance-rs
-wasm-pack build --target web --release   # uses sibling
+npm run build:local
 ```
 
 ## License

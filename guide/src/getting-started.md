@@ -154,10 +154,9 @@ sibling:
 git clone https://github.com/qperfect-io/atomdance-rs.git ../atomdance-rs
 ```
 
-Cargo picks up the sibling through the `paths` entries in
-`.cargo/config.toml` in place of the crates.io release; builds pick up
-local changes with no publish step.  Remove the sibling checkout to
-go back to the crates.io version.
+and build with `npm run build:local`, which uses the sibling in place of
+the crates.io release; builds pick up local changes with no publish
+step.  `npm run build` goes back to the crates.io version.
 
 ## What to read next
 

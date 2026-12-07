@@ -23,8 +23,8 @@ cache:
     # target/ deliberately omitted — Rust target dirs balloon and are
     # the main contributor to runner-disk-full errors.
 
-# Clone atomdance-rs at the matching branch or tag, next to this repo, where
-# the `paths` override in `.cargo/config.toml` picks it up.
+# Clone atomdance-rs at the matching branch or tag, next to this repo, so the
+# test job can build against it in place of the crates.io release.
 .clone-rs: &clone-rs
   - rm -rf ../atomdance-rs
   - |
@@ -53,8 +53,9 @@ test:
     - cargo build --target wasm32-unknown-unknown
       --manifest-path ../atomdance-rs/Cargo.toml
       -p atomdance-render --no-default-features
-    # Verify atomdance-web compiles for wasm32
+    # Verify atomdance-web compiles for wasm32 against the cloned core
     - cargo build --target wasm32-unknown-unknown
+      --config 'paths=["../atomdance-rs/crates/atomdance-scene", "../atomdance-rs/crates/atomdance-render"]'
   rules:
     - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "devel"
     - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "devel"
@@ -74,10 +75,8 @@ build:
     # `.cargo/config.toml` defaults the build target to wasm32, so force
     # the host target — otherwise the wasm-pack *binary* fails to build.
     - command -v wasm-pack >/dev/null || cargo install wasm-pack --locked --target x86_64-unknown-linux-gnu
-    # Build against the crates.io release pinned in Cargo.toml, as the npm
-    # package does: web versions independently of atomdance-rs, so a tag
-    # here must not pick up an atomdance-rs tag of the same name.
-    - rm -f .cargo/config.toml
+  # Builds against the crates.io release in Cargo.toml, as the npm package
+  # does: web versions independently of atomdance-rs.
   script:
     - wasm-pack build --target web --release
     - cp embed/embed.js pkg/

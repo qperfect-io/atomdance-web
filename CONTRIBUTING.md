@@ -79,12 +79,12 @@ atomdance-web/
 artefacts: `atomdance_web.js`, `atomdance_web_bg.wasm`,
 `atomdance_web.d.ts`, plus an auto-generated `package.json`.
 
-`Cargo.toml` takes the two `atomdance-rs` crates from crates.io. A
-`paths = […]` override in `.cargo/config.toml` swaps in the sibling
-`../atomdance-rs/crates/…` checkout when it exists, so changes to the
+`Cargo.toml` takes the two `atomdance-rs` crates from crates.io.
+`npm run build:local` builds against a sibling `../atomdance-rs` checkout
+instead, through a `paths` override passed to Cargo, so changes to the
 core show up here without a release. The test job in CI clones
-`atomdance-rs` at the matching branch for the same reason; the build job
-and the npm release use the crates.io versions.
+`atomdance-rs` at the matching branch and builds the same way; the build
+job and the npm release use the crates.io versions.
 
 ## Recommended dev layout
 
@@ -100,9 +100,8 @@ atomdance-project/
 └── atomdance-games/    ← sibling games / demos
 ```
 
-A fresh clone builds on its own against the crates.io release, but
-day-to-day development expects the sibling checkout so edits to the core
-are picked up immediately.
+A fresh clone builds on its own against the crates.io release. Use
+`npm run build:local` when you change the core and this package together.
 
 ### Moving to a new `atomdance-rs` release
 

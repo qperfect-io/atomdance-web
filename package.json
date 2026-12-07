@@ -35,6 +35,7 @@
   "scripts": {
     "build": "wasm-pack build --target web --release && cp embed/embed.js pkg/",
     "build:dev": "wasm-pack build --target web --dev && cp embed/embed.js pkg/",
+    "build:local": "wasm-pack build --target web --dev -- --config 'paths=[\"../atomdance-rs/crates/atomdance-scene\", \"../atomdance-rs/crates/atomdance-render\"]' && cp embed/embed.js pkg/",
     "test": "node tests/smoke.mjs",
     "docs": "typedoc",
     "docs:serve": "typedoc && npx serve docs",
