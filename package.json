@@ -1,6 +1,6 @@
 {
   "name": "@qperfect/atomdance",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "WebAssembly bindings for atomdance — GPU-accelerated neutral-atom scene rendering in the browser",
   "license": "Apache-2.0",
   "author": "QPerfect SAS",

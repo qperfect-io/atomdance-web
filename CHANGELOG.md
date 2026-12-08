@@ -4,6 +4,12 @@ All notable changes to `@qperfect/atomdance` (the atomdance WebAssembly bindings
 are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-08
+
+### Changed
+- Built on atomdance-rs v1.0.1. The package is published to npm from GitHub
+  Actions with Trusted Publishing. No change to the API.
+
 ## [1.0.0] - 2026-12-07
 
 ### Changed

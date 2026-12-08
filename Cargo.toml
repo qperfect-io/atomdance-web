@@ -1,6 +1,6 @@
 [package]
 name = "atomdance-web"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/qperfect-io/atomdance-web"
@@ -16,8 +16,8 @@ crate-type = ["cdylib", "rlib"]
 # `serde` lets frames, sequences and documents cross to JS as JSON and
 # postcard; render's default features are off to keep `pollster` out of wasm.
 [dependencies]
-atomdance-scene = { version = "1.0.0", features = ["serde"] }
-atomdance-render = { version = "1.0.0", default-features = false }
+atomdance-scene = { version = "1.0.1", features = ["serde"] }
+atomdance-render = { version = "1.0.1", default-features = false }
 wgpu = { version = "=30", features = ["webgpu", "webgl"] }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"

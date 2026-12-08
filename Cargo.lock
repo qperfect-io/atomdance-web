@@ -34,9 +34,9 @@ dependencies = [
 
 [[package]]
 name = "atomdance-render"
-version = "1.0.0"
+version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29ea5ac924e02a7380ed255f106ecb086fca448ca72872a0ae5d7afb6c4fb5ce"
+checksum = "9efd53ee0ffc2756c855d2727c7304821845b1fcc1b75cb9ef0407d8daebf837"
 dependencies = [
  "atomdance-scene",
  "bytemuck",
@@ -48,9 +48,9 @@ dependencies = [
 
 [[package]]
 name = "atomdance-scene"
-version = "1.0.0"
+version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "91ecabfb13b4e287a320368a4a66b574415dccd4385daf2afd28a41606b6c9d3"
+checksum = "4f31857c131190976d2995e82726f3be9f82e4934fb4353827c8905d746d064d"
 dependencies = [
  "glam",
  "matrixmultiply",
@@ -64,7 +64,7 @@ dependencies = [
 
 [[package]]
 name = "atomdance-web"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "atomdance-render",
  "atomdance-scene",
